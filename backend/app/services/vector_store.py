@@ -71,10 +71,8 @@ def store_conversation_turn(
             "assistant_message_id": assistant_message_id,
             "document_id": document_id
         }
+        
     )
-
-    
-
     # Store the document in ChromaDB
     conversation_vector_store.add_documents(
         documents=[document],

@@ -5,6 +5,10 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.messages import HumanMessage, AIMessage
 import time
 from langchain_core.runnables import RunnableParallel, RunnableLambda
+from LLM_EVALS.llm_judge.evaluation_snapshot import create_evaluation_snapshot
+from LLM_EVALS.llm_judge.faithfulness_evaluator import evalutate_faithfulness
+
+import json
 
 from app.services.vector_store import (
     vector_store,
@@ -377,6 +381,71 @@ def answer_question(
         f"Total RAG time: "
         f"{time.perf_counter() - total_start:.2f}s"
     )
+
+
+    # Capture exactly what the answer-generation model received.
+    evaluation_sample = create_evaluation_snapshot(
+
+        original_question=question,
+
+        retrieval_query=standalone_question,
+
+        transcript_docs=docs,
+
+        memory_docs=memory_docs,
+
+        transcript_context=context,
+
+        memory_context=memory_context,
+
+        summary=conversation_summary or "No previous summary available.",
+
+        recent_chat_history=formatted_history,
+
+        generated_answer=answer,
+
+        conversation_id=conversation_id
+    )
+
+    print(json.dumps(evaluation_sample, indent=4, ensure_ascii=False))
+
+    test_snapshot = evaluation_sample.copy()
+    #test to check if our llm judge can point unsupported claims injecting hallucination
+    # test_snapshot["generated_answer"] += (
+    #     "\nThe operating system also supports Wi-Fi, "
+    #     "multitasking, facial recognition and cloud gaming."
+    # )
+    
+    
+    #test to check if our llm judge can comtradictive claims
+#     test_snapshot["generated_answer"] += (
+#     "\nThe operating system took only 3 days to build."
+# )
+  
+  #replacing the entire answer with our own 
+    test_snapshot["generated_answer"] = (
+        "The operating system took only 3 days to build."
+    )
+
+    test_result = evalutate_faithfulness(test_snapshot)
+
+    print(json.dumps(
+        test_result,
+        indent=4,
+        ensure_ascii=False
+    ))
+
+    # faithfulness_result= evalutate_faithfulness(evaluation_sample)
+
+    # print(
+    # json.dumps(
+    #     faithfulness_result,
+    #     indent=4,
+    #     ensure_ascii=False
+    # )
+
+    
+
 
     return answer
 

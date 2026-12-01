@@ -7,6 +7,7 @@ import time
 from langchain_core.runnables import RunnableParallel, RunnableLambda
 from LLM_EVALS.llm_judge.evaluation_snapshot import create_evaluation_snapshot
 from LLM_EVALS.llm_judge.faithfulness_evaluator import evalutate_faithfulness
+from LLM_EVALS.llm_judge.answer_relevance_evaluator import relevence
 
 import json
 
@@ -409,7 +410,7 @@ def answer_question(
 
     print(json.dumps(evaluation_sample, indent=4, ensure_ascii=False))
 
-    test_snapshot = evaluation_sample.copy()
+    # test_snapshot = evaluation_sample.copy()
     #test to check if our llm judge can point unsupported claims injecting hallucination
     # test_snapshot["generated_answer"] += (
     #     "\nThe operating system also supports Wi-Fi, "
@@ -423,26 +424,65 @@ def answer_question(
 # )
   
   #replacing the entire answer with our own 
-    test_snapshot["generated_answer"] = (
-        "The operating system took only 3 days to build."
-    )
+    # test_snapshot["generated_answer"] = (
+    #     "The operating system took only 3 days to build."
+    # )
 
-    test_result = evalutate_faithfulness(test_snapshot)
+    # test_result = evalutate_faithfulness(test_snapshot)
 
-    print(json.dumps(
-        test_result,
+    # print(json.dumps(
+    #     test_result,
+    #     indent=4,
+    #     ensure_ascii=False
+    # ))
+
+    faithfulness_result= evalutate_faithfulness(evaluation_sample)
+
+    print(
+    json.dumps(
+        faithfulness_result,
         indent=4,
         ensure_ascii=False
     ))
 
-    # faithfulness_result= evalutate_faithfulness(evaluation_sample)
+    
+    #test the irrelevent results
+    # test_snapshot = evaluation_sample.copy()
 
-    # print(
-    # json.dumps(
-    #     faithfulness_result,
-    #     indent=4,
-    #     ensure_ascii=False
+    # test_snapshot["original_question"] = (
+    #     "Which three products did Fable design with Diode?"
     # )
+
+    # test_snapshot["generated_answer"] = (
+    #     "The operating system took 8 days to build "
+    #     "and boots on a real laptop with its own kernel and drivers."
+    # ) #---> result-->answer relevenvce is 0.0 meaning it did not address the user query completely irrelevent
+    
+    
+    #test for False but relevant answer
+    # test_snapshot["original_question"] = (
+    #     "Which three products did Fable design with Diode?"
+    # )
+
+    # test_snapshot["generated_answer"] = (
+    #     "Fable designed a voice assistant hub, "
+    #     "a USB speaker phone and a handheld virtual pet, "
+    #     "all equipped with wireless charging."
+    # )
+
+    # print(relevence(test_snapshot)) 
+    
+    #print the actuall relevence
+
+    relevence_result=relevence(evaluation_sample)
+    
+
+    print(
+    json.dumps(
+        relevence_result,
+        indent=4,
+        ensure_ascii=False
+    ))
 
     
 

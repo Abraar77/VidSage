@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import EvaluationSettings
+from app.models import EvaluationSettings,AnswerEvaluation
+from sqlalchemy import func
 from app.schemas.evaluation import EvaluationSettingsUpdate
 
 router = APIRouter(
@@ -93,3 +94,43 @@ def update_evaluation_settings(
             status_code=500,
             detail="Could not update evaluation settings"
         )
+
+
+@router.get("/analyst")
+def calculate_average(db:Session=Depends(get_db)):
+
+    try:
+        result=db.query(
+            func.avg(AnswerEvaluation.faithfulness_score),
+            func.avg(AnswerEvaluation.answer_relevance_score),
+            func.count(AnswerEvaluation.faithfulness_score),
+            func.count(AnswerEvaluation.answer_relevance_score)
+            
+        ).first()
+
+        average_faithfulness=result[0]
+        average_relevance=result[1]
+        faithfulness_count=result[2]
+        relevance_count=result[3]
+        
+        return{
+            "average_faithfulness":(
+                round(float(average_faithfulness),4)
+                if average_faithfulness is not None
+                else None
+            ),
+            "average_relevance":(
+                round(float(average_relevance),4)
+                if average_relevance is not None
+                else None
+            ),
+            "faithfulness_evaluated":faithfulness_count,
+            "relevance_evaluated":relevance_count
+        }
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="could not fetch evaluation analystics"
+        )
+    

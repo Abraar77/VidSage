@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.routes.video import router as video_router
 from app.routes.chat import router as chat_router
+from app.routes.evaluation import router as evaluation_router
 
 
 app = FastAPI(
@@ -22,6 +23,7 @@ app.add_middleware(
 
 app.include_router(video_router)
 app.include_router(chat_router)
+app.include_router(evaluation_router)
 
 
 @app.get("/")

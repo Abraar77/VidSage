@@ -6,8 +6,8 @@ from langchain_core.messages import HumanMessage, AIMessage
 import time
 from langchain_core.runnables import RunnableParallel, RunnableLambda
 from LLM_EVALS.llm_judge.evaluation_snapshot import create_evaluation_snapshot
-from LLM_EVALS.llm_judge.faithfulness_evaluator import evalutate_faithfulness
-from LLM_EVALS.llm_judge.answer_relevance_evaluator import relevence
+# from LLM_EVALS.llm_judge.faithfulness_evaluator import evalutate_faithfulness
+# from LLM_EVALS.llm_judge.answer_relevance_evaluator import relevence
 
 import json
 
@@ -436,14 +436,14 @@ def answer_question(
     #     ensure_ascii=False
     # ))
 
-    faithfulness_result= evalutate_faithfulness(evaluation_sample)
+    # faithfulness_result= evalutate_faithfulness(evaluation_sample)
 
-    print(
-    json.dumps(
-        faithfulness_result,
-        indent=4,
-        ensure_ascii=False
-    ))
+    # print(
+    # json.dumps(
+    #     faithfulness_result,
+    #     indent=4,
+    #     ensure_ascii=False
+    # ))
 
     
     #test the irrelevent results
@@ -474,18 +474,23 @@ def answer_question(
     
     #print the actuall relevence
 
-    relevence_result=relevence(evaluation_sample)
+    # relevence_result=relevence(evaluation_sample)
     
 
-    print(
-    json.dumps(
-        relevence_result,
-        indent=4,
-        ensure_ascii=False
-    ))
+    # print(
+    # json.dumps(
+    #     relevence_result,
+    #     indent=4,
+    #     ensure_ascii=False
+    # ))
 
     
 
 
-    return answer
+# Return the answer and its evaluation snapshot.
+
+    return {
+        "answer": answer,
+        "evaluation_snapshot": evaluation_sample
+    }
 

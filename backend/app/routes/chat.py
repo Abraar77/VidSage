@@ -8,7 +8,9 @@ from app.services.rag import (
     generate_conversation_summary
 )
 from app.database import get_db
-from app.models import Conversation, Message
+from app.models import Conversation, Message,AnswerEvaluation,EvaluationSettings
+from app.services.online_evaluation import run_online_evaluation
+from fastapi import BackgroundTasks
 from app.services.vector_store import store_conversation_turn
 
 router = APIRouter(
@@ -75,6 +77,7 @@ def update_rolling_summary(db: Session, conversation: Conversation):
 @router.post("/ask")
 def ask_question(
     request: ChatRequest,
+    background_task:BackgroundTasks,
     db: Session = Depends(get_db)
 ):
     try:
@@ -152,13 +155,17 @@ def ask_question(
         
         
         # 5. Generate answer using RAG + conversation history
-        answer = answer_question(
+        rag_result = answer_question(
             video_id=request.video_id,
             conversation_id=conversation.id,
             question=request.question,
             chat_history=chat_history,
             conversation_summary=conversation.summary or ""
         )
+
+        answer = rag_result["answer"]
+
+        evaluation_snapshot = rag_result["evaluation_snapshot"]
 
         # 6. Save Gemini's response
         assistant_message = Message(
@@ -171,6 +178,65 @@ def ask_question(
         db.commit()
 
         db.refresh(assistant_message)
+
+        
+        evaluation_snapshot.update({
+            "user_message_id": user_message.id,
+            "assistant_message_id": assistant_message.id
+        })
+
+        # Check whether online evaluation is enabled
+        try:
+            settings = db.query(EvaluationSettings).filter(
+                EvaluationSettings.id == 1
+            ).first()
+
+            if (
+                settings
+                and settings.online_evaluation_enabled
+                and (
+                    settings.faithfulness_enabled
+                    or settings.answer_relevance_enabled
+                )
+            ):
+                # Create evaluation record
+                evaluation = AnswerEvaluation(
+                    conversation_id=conversation.id,
+                    user_message_id=user_message.id,
+                    assistant_message_id=assistant_message.id,
+                    evaluation_snapshot=evaluation_snapshot,
+                    faithfulness_status=(
+                        "pending"
+                        if settings.faithfulness_enabled
+                        else "skipped"
+                    ),
+                    relevance_status=(
+                        "pending"
+                        if settings.answer_relevance_enabled
+                        else "skipped"
+                    )
+                )
+
+                db.add(evaluation)
+                db.commit()
+                db.refresh(evaluation)
+
+                # Schedule background evaluation
+                background_task.add_task(
+                    run_online_evaluation,
+                    evaluation.id
+                )
+
+                print(f"Online evaluation scheduled: {evaluation.id}")
+
+        except Exception as evaluation_error:
+            db.rollback()
+            print(
+                f"Could not schedule online evaluation: {evaluation_error}"
+            )
+
+
+        
 
         # Store the completed Q&A turn in ChromaDB
         try:

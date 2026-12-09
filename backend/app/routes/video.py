@@ -42,10 +42,11 @@ def process_video(request: VideoRequest):
         )
 
     try:
-        transcript = get_transcript(
+        transcript_data = get_transcript(
             video_id,
             request.language
         )
+        transcript=transcript_data["text"]
         chunks = split_transcript(transcript)
 
         total_chunks = store_chunks(
@@ -54,9 +55,12 @@ def process_video(request: VideoRequest):
         )
 
         return {
-            "message": "video processed sucessfully",
+            "message": "Video processed successfully",
             "video_id": video_id,
-            "language": request.language,
+            "requested_language": request.language,
+            "actual_transcript_language": transcript_data["language"],
+            "language_code": transcript_data["language_code"],
+            "is_generated": transcript_data["is_generated"],
             "total_chunks": total_chunks
         }
 

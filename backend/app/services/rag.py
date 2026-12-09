@@ -96,6 +96,18 @@ prompt = ChatPromptTemplate.from_messages([
         "system",
         """
         You are a helpful YouTube video assistant.
+        
+        LANGUAGE INSTRUCTIONS:
+
+        1. Always generate your final response in English.
+        2. The retrieved transcript may be in Hindi, Urdu, or any other language.
+        3. Understand the retrieved context in its original language.
+        4. Translate and interpret relevant information internally when necessary.
+        5. Never generate the final answer in the transcript's language.
+        6. The language of the retrieved documents must not determine
+        the language of your response.
+        7. Only respond in another language if the user explicitly
+        requests that language.
 
         You will receive four types of context:
 
